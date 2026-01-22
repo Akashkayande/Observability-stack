@@ -1,0 +1,129 @@
+grafana:
+  enabled: true
+  adminUser: admin
+  service:
+    type: ClusterIP
+  persistence:
+    enabled: false
+
+
+loki:
+  auth_enabled: false
+
+  commonConfig:
+    replication_factor: 1
+    path_prefix: /var/loki
+
+  server:
+    http_listen_port: 3100
+    grpc_listen_port: 9095
+
+  storage:
+    type: s3
+
+  schemaConfig:
+    configs:
+      - from: "2024-01-01"
+        store: tsdb
+        object_store: s3
+        schema: v13
+        index:
+          prefix: loki_index_
+          period: 24h
+
+  storage_config:
+    s3:
+      bucketnames: loki-prod-logs
+      region: us-east-1
+      s3forcepathstyle: false
+    tsdb_shipper:
+      active_index_directory: /var/loki/index
+      cache_location: /var/loki/cache
+
+  limits_config:
+    retention_period: 7d
+    ingestion_rate_mb: 10
+    ingestion_burst_size_mb: 20
+    max_streams_per_user: 100000
+    reject_old_samples: true
+
+  compactor:
+    retention_enabled: true
+    working_directory: /var/loki/compactor
+    delete_request_store: s3
+
+singleBinary:
+  replicas: 1
+
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: "1"
+      memory: 2Gi
+
+  persistence:
+    enabled: true
+    size: 20Gi
+    storageClass: gp2
+
+serviceAccount:
+  create: true
+  name: loki
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::407622020962:role/loki-s3-role
+
+service:
+  type: ClusterIP
+  port: 3100
+
+
+promtail:
+  enabled: true
+  daemonset:
+    enabled: true
+
+  config:
+    logLevel: info
+    serverPort: 3101
+
+    clients:
+      - url: http://loki.logging.svc.cluster.local:3100/loki/api/v1/push
+
+    snippets:
+      pipelineStages:
+
+        # 1️⃣ Parse JSON logs
+        - json:
+          expressions:
+            level: level
+            service: service
+            event: event
+            status_code: status_code
+        - labels:
+          level:
+          service:
+          event:
+
+        # 3️⃣ Normalize log level
+        - template:
+            source: level
+            template: '{{ ToLower .Value }}'
+
+        # 4️⃣ Drop noisy health checks
+        - drop:
+            expression: '"/health"|"/metrics"'
+
+        # 5️⃣ Mask secrets
+        - replace:
+            expression: '(password|token|secret|authorization)=\S+'
+            replace: '$1=***'
+
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
