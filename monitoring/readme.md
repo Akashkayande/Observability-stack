@@ -244,7 +244,7 @@ kubectl port-forward svc/alertmanager-operated -n monitoring 9093:9093
 
 1. **Node Exporter** exposes node-level metrics (CPU, memory, disk)
 2. **kube-state-metrics** exposes Kubernetes resource metrics (pods, deployments, configmaps, secrets)
-3. **Prometheus** scrapes metrics and stores them in a **time-series database**
+3. **Prometheus** scrapes metrics and stores them in a format **time-series database**
 4. Metrics can be queried using **PromQL**
 5. **PromQL** (Prometheus Query Language) is a powerful and flexible query language used to query data from Prometheus.
 
@@ -262,9 +262,9 @@ kubectl port-forward svc/alertmanager-operated -n monitoring 9093:9093
 
 ## 📊 Grafana Dashboards (Cluster)
 ---
+* Add **Prometheus as a data source** in Grafana
 ### 📌 Step 1:Custom Grafana Dashboard
 
-* Add **Prometheus as a data source** in Grafana
 * we create a **custom Grafana dashboard** to:
 
 * Understand how PromQL works
@@ -305,20 +305,21 @@ This dashboard includes predefined **PromQL queries** and visualizes:
 
 ### Why Application Metrics?
 
-* we also need to monitor applications running inside the cluster. so=>
-* Custom Metrics: You can instrument your application to expose custom metrics that are relevant to your specific use case. 
-* Cluster metrics are not enough. We also need:
-
+* we also need to monitor applications running inside the cluster.
 * HTTP request count
 * Latency
 * Error rate
 * App CPU & memory usage of Application
 
+* Cluster metrics are not enough. We also need:
+
+* Custom Metrics: You can instrument your application to expose custom metrics that are relevant to your specific use case. 
+
 ---
 
 ## ⚙️ Expose Application Metrics (Node.js)
 
-### Install Prometheus Client
+### Install Prometheus Client in Backend App
 
 ```bash
 npm install prom-client

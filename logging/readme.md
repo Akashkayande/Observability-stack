@@ -1,6 +1,6 @@
-# 🚀 End-to-End Production-Grade Logging on Amazon EKS using Loki Stack (Grafana, Loki, Promtail)
+# 🚀 End-to-End Production-Grade Logging on Amazon EKS using Loki Stack (Grafana, Loki, FluentBit)
 
-This project demonstrates how to implement **end-to-end, production-level centralized logging** for an **Amazon EKS cluster and applications** using the **Loki Stack (Grafana, Loki, Promtail)**.
+This project demonstrates how to implement **end-to-end, production-level centralized logging** for an **Amazon EKS cluster and applications** using the **Loki Stack (Grafana, Loki, FluentBit)**.
 
 The setup collects **all logs** from:
 
@@ -32,7 +32,7 @@ In Kubernetes environments:
 
 Implement a **centralized logging system** using:
 
-* **Promtail** – log collector
+* **FluentBit** – log collector || Run As DaemonSet
 * **Loki** – log aggregation & storage
 * **Grafana** – querying, visualization, and alerting
 * **Amazon S3** – long-term, durable log storage
@@ -119,7 +119,7 @@ kubectl get deployments -n mern-prod
 
 ---
 
-## 🔵 Step 3: Install Loki Stack (Grafana, Loki, Promtail) Using Helm
+## 🔵 Step 3: Install Loki Stack (Grafana, Loki, FluentBit) Using Helm
 
 ### Create Namespace
 
@@ -139,11 +139,16 @@ helm repo update
 ```bash
 helm install loki-stack grafana/loki-stack \
   --namespace logging \
-  --set grafana.enabled=true \
-  --set promtail.enabled=true \
   -f values.yaml
 ```
+### Install FluentBit Using Helm
 
+```bash
+helm install fluent-bit grafana/fluent-bit \
+  --namespace logging \
+  -f fluentbit-values.yaml
+```
+---
 Verify installation:
 
 ```bash
@@ -156,7 +161,7 @@ kubectl get pods -n logging
 
 ## 🔍 Loki Stack Components Explained
 
-### 🔹 Promtail
+### 🔹 FluentBit
 
 * Runs as a **DaemonSet**
 * One pod per node
@@ -164,6 +169,7 @@ kubectl get pods -n logging
 
   ```
   /var/log/pods/*
+  /var/log/*
   ```
 * Collects:
 
@@ -178,28 +184,26 @@ kubectl get pods -n logging
   * `container`
   * `node`
   * `app`
+
+* Also Fillter logs:
+    Name kubernetes
+    Match kube.*
+    Merge_Log On
+    Keep_Log Off
+
 * Pushes logs to Loki
 
-## 🔗 Promtail → Loki Connection (Automatic)
+## 🔗 FluentBit → Loki Connection 
 
 When installed via Helm:
 
-* Loki service DNS is auto-injected
-* Promtail automatically sends logs to Loki
-
-Internal configuration:
-
-```yaml
-clients:
-  - url: http://loki-stack:3100/loki/api/v1/push
-```
-
-No manual wiring required.
+* Loki service DNS is need to add in a fluentbit-values.yaml
+* FluentBit automatically sends logs to Loki
 
 ---
 ### 🔹 Loki
 
-* Receives logs from Promtail
+* Receives logs from FluentBit
 * Indexes metadata (labels)
 * Stores log data
 * Acts as the **central log backend**
@@ -392,7 +396,7 @@ logger.error({
 
 ## 🔄 Promtail Pipeline Stages (Log Parsing)
 
-Promtail parses JSON logs before sending to Loki.
+FluentBit parses JSON logs before sending to Loki.
 
 ```yaml
 pipeline_stages:
@@ -407,7 +411,7 @@ pipeline_stages:
       service:
       event:
 ```
-- 🔗 [values.yaml](/logs/values.yaml)
+
 
 Query example:
 
@@ -458,6 +462,7 @@ aws iam create-policy \
 * Logs and indexes stored in S3
 * Retention policies applied
 * Compactor cleans old logs automatically
+- 🔗 [values.yaml](/logging/values.yaml)
 
 ---
 

@@ -3,8 +3,6 @@ kind: PrometheusRule
 metadata:
   name: custom-alert-rules
   namespace: monitoring
-  labels:
-    release: monitoring # if you installed through then you've to mention the release name of helm, otherwise prometheus will not recognize it
 spec:
   groups:
   - name: custom.rules
@@ -23,5 +21,5 @@ spec:
       labels:
         severity: critical
       annotations:
-        summary: "Pod restart detected in namespace {{ $labels.namespace }}"
-        description: "Pod {{ $labels.pod }} in namespace {{ $labels.namespace }} has restarted {{ $value }} times"
+        summary: "Pod restart detected in namespace monitoring"
+        description: "Pod monitoring in namespace monitoring has restarted {{ $value }} times"

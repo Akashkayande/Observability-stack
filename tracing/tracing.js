@@ -20,7 +20,7 @@ const JAEGER_ENDPOINT =  process.env.OTEL_EXPORTER_JAEGER_ENDPOINT
 
 // Setup the exporter
 const exporter = new JaegerExporter({
-  endpoint: JAEGER_ENDPOINT, // Replace with the appropriate Jaeger collector endpoint
+  endpoint:"http://jaeger-collector.monitoring.svc.cluster.local:4317"
 });
 
 // Add the exporter to the provider
@@ -36,7 +36,7 @@ registerInstrumentations({
         span.setAttribute('custom-attribute', 'custom-value');
       },
     }),
-    new ExpressInstrumentation(), // Add this for Express.js instrumentation
+    new ExpressInstrumentation(), 
   ],
 });
 

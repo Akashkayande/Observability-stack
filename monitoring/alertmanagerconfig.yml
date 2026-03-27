@@ -31,4 +31,3 @@ spec:
       authPassword:
         name: mail-pass
         key: gmail-pass
-  - name: blackhole
