@@ -7,7 +7,7 @@ This repository demonstrates a **complete, production-ready observability platfo
 | Pillar         | Tooling                              | Purpose                                |
 | -------------- | ------------------------------------ | -------------------------------------- |
 | **Monitoring** | Prometheus, Grafana, Alertmanager    | *Is the system healthy?*               |
-| **Logging**    | Loki, Promtail, Grafana              | *What exactly happened?*               |
+| **Logging**    | Loki, FluentBit, Grafana              | *What exactly happened?*               |
 | **Tracing**    | OpenTelemetry, Jaeger, Elasticsearch | *Where did the problem occur and why?* |
 
 This project mirrors **real-world, enterprise-grade observability architectures** used by SRE and DevOps teams to operate large-scale Kubernetes workloads.
@@ -52,7 +52,7 @@ Ingress / Load Balancer
 Microservices (MERN Application)
   │
   ├─ Metrics  → Prometheus → Grafana → Alertmanager
-  ├─ Logs     → Promtail → Loki → Grafana
+  ├─ Logs     → FluentBit → Loki → Grafana
   └─ Traces   → OpenTelemetry → Jaeger → Elasticsearch
 ```
 
@@ -65,7 +65,7 @@ Microservices (MERN Application)
 * **Grafana** – Visualization (metrics + logs)
 * **Alertmanager** – Alerting & notifications
 * **Loki** – Log aggregation
-* **Promtail** – Log collection
+* **FluentBit** – Log collection
 * **OpenTelemetry** – Tracing instrumentation
 * **Jaeger** – Distributed tracing backend
 * **Elasticsearch** – Persistent trace storage
@@ -160,7 +160,7 @@ helm install monitoring prometheus-community/kube-prometheus-stack \
 ### Logging Flow
 
 ```
-Pods → Promtail → Loki → Grafana
+Pods → FluentBit → Loki → Grafana
 ```
 
 ### Highlights
@@ -178,8 +178,6 @@ kubectl create namespace logging
 
 helm install loki-stack grafana/loki-stack \
   --namespace logging \
-  --set grafana.enabled=true \
-  --set promtail.enabled=true \
   -f logging/values.yaml
 ```
 
