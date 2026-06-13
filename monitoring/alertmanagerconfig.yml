@@ -18,6 +18,26 @@ spec:
       - name: alertname
         value: PodRestart
       receiver: 'send-email'
+    - matchers:
+      - name: alertname
+        value: AvailabilitySLOWarning
+      receiver: 'send-email'
+      
+    - matchers:
+      - name: alertname
+        value: AvailabilitySLOCritical
+      receiver: 'send-email'
+
+    - matchers:
+      - name: alertname
+        value: ErrorBudgetBurnRateWarning
+      receiver: 'send-email'
+
+    - matchers:
+      - name: alertname
+        value: ErrorBudgetBurnRateCritical
+      receiver: 'send-email'
+      
       repeatInterval: 5m
   receivers:
   - name: 'send-email'

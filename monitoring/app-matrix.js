@@ -4,9 +4,6 @@ const client = require("prom-client");
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-/* ============================
-   PROMETHEUS SETUP
-============================ */
 
 // Create registry
 const register = new client.Registry();

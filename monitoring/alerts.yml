@@ -23,3 +23,70 @@ spec:
       annotations:
         summary: "Pod restart detected in namespace monitoring"
         description: "Pod monitoring in namespace monitoring has restarted {{ $value }} times"
+
+  - name: slo.rules
+    rules:
+    - alert: AvailabilitySLOWarning
+      expr: |
+        (
+          sum(rate(http_requests_total{status!~"5.."}[5m]))
+          /
+          sum(rate(http_requests_total[5m]))
+        ) * 100 < 99.7
+      for: 5m
+      labels:
+        severity: warning
+        slo: availability
+      annotations:
+        summary: "Availability approaching SLO limit"
+        description: "Current availability is {{ $value }}%, below warning threshold of 99.7%."
+
+    - alert: AvailabilitySLOCritical
+      expr: |
+        (
+          sum(rate(http_requests_total{status!~"5.."}[5m]))
+          /
+          sum(rate(http_requests_total[5m]))
+        ) * 100 < 99.5
+      for: 5m
+      labels:
+        severity: critical
+        slo: availability
+      annotations:
+        summary: "SLO breached"
+        description: "Current availability is {{ $value }}%, below SLO target of 99.5%."
+
+    - alert: ErrorBudgetBurnRateWarning
+      expr: |
+        (
+        (
+          sum(rate(http_requests_total{status=~"5.."}[5m]))
+          /
+          sum(rate(http_requests_total[5m]))
+        ) / 0.005
+        ) > 2
+      for: 5m
+      labels:
+        severity: warning
+        slo: availability
+      annotations:
+        summary: "Error budget burn rate is high"
+        description: "Burn rate is {{ $value }}x. The service is consuming the error budget faster than expected."
+
+    
+    - alert: ErrorBudgetBurnRateCritical
+      expr: |
+        (
+        (
+          sum(rate(http_requests_total{status=~"5.."}[5m]))
+          /
+          sum(rate(http_requests_total[5m]))
+        ) / 0.005
+        ) > 10
+      for: 2m
+      labels:
+        severity: critical
+        slo: availability
+      annotations:
+        summary: "Error budget burn rate is critical"
+        description: "Burn rate is {{ $value }}x. The service is consuming the error budget faster than expected."

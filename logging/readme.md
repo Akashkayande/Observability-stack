@@ -108,11 +108,7 @@ Verify deployment:
 ```bash
 kubectl get deployments -n mern-prod
 ```
-
-<p align="center">
-  <img src="images/output2.png" width="700"/>
-</p>
-
+---
 <p align="center">
   <img src="images/website.png" width="700"/>
 </p>

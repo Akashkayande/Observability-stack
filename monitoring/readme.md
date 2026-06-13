@@ -8,6 +8,7 @@ The goal is to monitor:
 
 * ✅ Kubernetes **cluster health** (nodes, pods, deployments, resources)
 * ✅ **Application-level metrics** (HTTP requests, latency, error rate, CPU & memory)
+* ✅ **SLI , SLO , Error Budget , Golden Signals** Monitoring
 * ✅ **Proactive alerting** via email when predefined conditions are met
 
 This setup follows **industry best practices** and uses the **kube-prometheus-stack Helm chart**.
@@ -109,10 +110,6 @@ Once deployed, ensure the application is up and running:
 ```bash
 kubectl get deployments -n mern-prod
 ```
-<p align="center">
-  <img src="images/output2.png" width="700"/>
-</p>
-
 ---
 <p align="center">
   <img src="images/website.png" width="700"/>
@@ -370,6 +367,277 @@ This dashboard:
 
 ---
 
+## 📊 SLI , SLO , Error Budget , Golden Signal Monitoring & Alerting
+
+### Service Level Indicator (SLI)
+A quantitative metric used to measure service performance and reliability, such as request latency, availability, error rate, or throughput.
+
+### Service Level Objective (SLO)
+A target value or reliability goal for an SLI. Example: 99.9% API availability over a 30-day period,
+Error Rate less than 1% over a 30-day period
+
+### Error Budget
+The acceptable amount of unreliability derived from the SLO. For a 99.9% SLO, the error budget is 0.1%, allowing 0.1% downtime while maintaining reliability.
+
+### Golden Signals
+The four key metrics used to monitor system health:
+
+- **Latency** – Time taken to process requests.
+- **Traffic** – Demand placed on the system (requests/sec).
+- **Errors** – Rate of failed requests.
+- **Saturation** – Resource utilization (CPU, memory, disk, etc.).
+
+These metrics help SRE teams maintain service reliability, detect issues quickly, and make data-driven operational decisions.
+
+---
+## SLI & Golden Signals Monitoring
+
+This dashboard monitors application reliability using SRE principles and Prometheus metrics visualized in Grafana.
+
+
+### Availability SLI
+
+Measures the percentage of successful requests.
+
+**PromQL Query**
+
+```promql
+(
+  sum(rate(http_requests_total{status!~"5.."}[5m]))
+/
+  sum(rate(http_requests_total[5m]))
+) * 100
+```
+
+**Purpose**
+
+* Tracks service availability.
+* Used to calculate SLO compliance.
+* Target example: 99.9% availability.
+
+---
+
+### Error Rate 
+
+**PromQL Query**
+
+```promql
+sum(rate(http_requests_total{status=~"5.."}[5m]))
+/
+sum(rate(http_requests_total[5m]))
+```
+
+**Purpose**
+
+* Measures failed requests.
+* Helps identify application issues.
+
+---
+
+### Latency (95th Percentile)
+
+**PromQL Query**
+
+```promql
+histogram_quantile(
+  0.95,
+  sum(rate(http_request_duration_seconds_bucket[5m])) by (le)
+)
+```
+
+**Purpose**
+
+* Measures user experience.
+* Tracks slow requests.
+
+---
+
+### 4. Traffic
+
+**Query**
+
+```promql
+sum(rate(http_requests_total[5m]))
+```
+
+Measures requests per second (RPS).
+
+---
+
+### 5. Saturation
+
+* We Already Implement In Cluster Monitoring
+
+---
+
+## Running Queries in Grafana
+
+1. Open Grafana Dashboard.
+2. Click **Add Panel** → **Add Visualization**.
+3. Paste the PromQL query into the query editor.
+4. Click **Run Query**.
+5. Choose visualization type:
+
+   * Time Series → Trends
+   * Stat → Single KPI
+   * Gauge → Utilization %
+6. Save the dashboard.
+
+These SLIs and Golden Signals provide visibility into application reliability, performance, user experience, and infrastructure health.
+
+---
+<p align="center">
+  <img src="images/sli-golden-signals.jpeg" width="700"/>
+</p>
+---
+
+# SLO & Error Budget
+
+## What is an SLO?
+
+A **Service Level Objective (SLO)** defines the reliability target for a service over a specific period.
+
+**Example:**
+
+* API Availability SLO = **99.5%**
+* Measurement Window = **30 Days**
+
+This means the API should be available for at least 99.5% of the time during a 30-day period.
+
+---
+
+## How to Define an SLO 
+
+### SLI (Service Level Indicator)
+
+Availability Percentage
+
+```text
+Availability = Successful Requests / Total Requests
+
+Availability = 99%  (Acctual system Availability)
+Error Rate = 1%
+```
+
+### SLO
+
+```text
+99.5% availability over 30 days (system Availability target)
+0.5% error rate over 30 days (system error rate target)
+```
+---
+
+## SLO Alerting
+
+Alert when availability drops below the SLO target.
+
+### Warning Alert 
+- Availability < 99.7
+
+```promql
+(
+  sum(rate(http_requests_total{status!~"5.."}[5m]))
+/
+  sum(rate(http_requests_total[5m]))
+) * 100 < 99.7
+```
+
+### Critical Alert
+- Availability < 99.5
+
+```promql
+(
+  sum(rate(http_requests_total{status!~"5.."}[5m]))
+/
+  sum(rate(http_requests_total[5m]))
+) * 100 < 99.5
+```
+
+[alerts.yml](/monitoring/alerts.yml)
+[alerts.yml](/monitoring/alertmanagerconfig.yml)
+
+---
+## Error Budget & Burn Rate
+
+### What is an Error Budget?
+
+An Error Budget is the amount of unreliability a service can have while still meeting its SLO.
+
+```text
+SLO = 99.5%
+
+Error Budget = 100% - 99.5%
+             = 0.5%
+```
+
+This means the service can fail for up to **0.5%** of requests during the SLO window.
+
+### Why Use Error Budgets?
+
+* Balance reliability and feature delivery.
+* Prevent excessive risk-taking.
+* Measure whether service quality is degrading.
+
+### Burn Rate
+
+Burn Rate shows **how quickly the error budget is being consumed**.
+
+```text
+Burn Rate = Actual Error Rate / Allowed Error Rate
+```
+
+For a 99.5% SLO:
+
+```text
+Allowed Error Rate = 0.5%
+```
+
+Examples:
+
+```text
+Actual Error Rate = 0.5%  → Burn Rate = 1x
+Actual Error Rate = 1.0%  → Burn Rate = 2x
+Actual Error Rate = 5.0%  → Burn Rate = 10x
+```
+
+* Higher burn rates mean the error budget will be exhausted faster.
+
+### Burn Rate Alerts
+
+#### Warning (Budget burning too fast)
+
+```promql
+(
+  rate(http_requests_total{status=~"5.."}[5m])
+/
+  rate(http_requests_total[5m])
+) / 0.005 > 2
+```
+
+#### Critical (Budget at high risk)
+
+```promql
+(
+  rate(http_requests_total{status=~"5.."}[5m])
+/
+  rate(http_requests_total[5m])
+) / 0.005 > 10
+```
+
+### SRE Action
+
+```text
+Burn Rate < 1x   → Healthy
+Burn Rate > 2x   → Warning
+Burn Rate > 10x  → Critical
+```
+
+- When the error budget is exhausted, pause risky deployments and prioritize reliability improvements.
+
+[alerts.yml](/monitoring/alerts.yml)
+[alerts.yml](/monitoring/alertmanagerconfig.yml)
+---
+
 ## 🚨 Alerting with Alertmanager (Email)
 
 ### Alerting Flow
@@ -391,12 +659,35 @@ kubectl apply -f email-secret.yml
 
 Defined in `alerts.yml`
 
-* 🔥 **HighCpuUsage**
+## Alerting Strategy
 
-  * Triggers if average CPU > 50% for 5 minutes
-* 🔄 **PodRestart**
+This project uses **Prometheus Alert Rules** to monitor infrastructure health, application reliability, and SLO compliance.
 
-  * Triggers if any pod restarts more than 2 times
+### Infrastructure Alerts
+
+| Alert        | Severity | Description                                                            |
+| ------------ | -------- | ---------------------------------------------------------------------- |
+| HighCpuUsage | Warning  | Triggers when node CPU utilization exceeds 50% for 5 minutes.          |
+| PodRestart   | Critical | Triggers when a container restarts more than 2 times within 5 minutes. |
+
+### Availability SLO Alerts
+
+**SLO Target:** 99.5% Availability
+
+| Alert                   | Severity | Threshold                                    |
+| ----------------------- | -------- | -------------------------------------------- |
+| AvailabilitySLOWarning  | Warning  | Availability drops below 99.7%.              |
+| AvailabilitySLOCritical | Critical | Availability drops below 99.5% (SLO breach). |
+
+### Error Budget Burn Rate Alerts
+
+**Error Budget:** 0.5% (99.5% SLO)
+
+| Alert                       | Severity | Threshold                                              |
+| --------------------------- | -------- | ------------------------------------------------------ |
+| ErrorBudgetBurnRateWarning  | Warning  | Burn Rate > 2x (budget consumed faster than expected). |
+| ErrorBudgetBurnRateCritical | Critical | Burn Rate > 10x (budget exhaustion risk).              |
+
 
 ```bash
 kubectl apply -f alerts.yml
